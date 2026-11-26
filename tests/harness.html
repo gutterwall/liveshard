@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Liveshard tests</title>
+<script type="module">
+  const names = ["live", "analysis", "engine", "project", "rand", "events", "pace"];
+  const mods = {};
+  for (const n of names) mods[n] = await import(`/web/js/${n}.js`);
+  mods.synth = await import("/tests/synth.js");
+  window.mods = mods;
+  window.ready = true;
+</script>

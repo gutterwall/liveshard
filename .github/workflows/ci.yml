@@ -1,0 +1,25 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (Chrome, with a fake microphone)
+    runs-on: ubuntu-24.04
+    env:
+      # The runner has Chrome: fail rather than skip if it can't be started.
+      LIVESHARD_REQUIRE_BROWSER: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements-test.txt
+      - run: python -m pytest -v

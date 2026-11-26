@@ -1,0 +1,148 @@
+"""The whole app in Chrome, with a fake microphone playing a drum track: make a project, add a clip, cut shards,
+listen, lock onto the beat, play shards to it, tap, record and show."""
+
+from __future__ import annotations
+
+import pytest
+
+from conftest import launch, playwright
+from media import clip, drums
+
+BPM = 124.0
+
+
+@pytest.fixture(scope="module")
+def app(server, tmp_path_factory):
+    d = tmp_path_factory.mktemp("media")
+    drums(d / "drums.wav", bpm=BPM, seconds=60)
+    for k in range(2):
+        clip(d / f"clip{k}.webm", frames=240, hue=k * 90)
+    with playwright.sync_playwright() as pw:
+        browser = launch(pw, ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream",
+                              f"--use-file-for-fake-audio-capture={d / 'drums.wav'}"])
+        ctx = browser.new_context(viewport={"width": 1200, "height": 800})
+        ctx.grant_permissions(["microphone"])
+        pg = ctx.new_page()
+        errors = []
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        pg.goto(f"{server}/web/index.html")
+        pg.wait_for_function("window.liveshard !== undefined")
+        yield pg, d
+        browser.close()
+    assert not errors, errors
+
+
+def S(pg, expr):
+    return pg.evaluate(f"() => {{ const S = window.liveshard.S; return {expr}; }}")
+
+
+def test_a_project_with_shards(app):
+    pg, d = app
+    pg.get_by_role("button", name="New project").click()
+    pg.get_by_label("Name").fill("Friday")
+    pg.get_by_role("button", name="Create").click()
+    pg.wait_for_function("window.liveshard.S.view === 'edit'")
+    assert S(pg, "S.tab") == "media"
+    with pg.expect_file_chooser() as fc:
+        pg.get_by_role("button", name="Add videos and photos…").click()
+    fc.value.set_files([str(d / "clip0.webm"), str(d / "clip1.webm")])
+    pg.wait_for_function("window.liveshard.S.project.sources.length === 2 && !window.liveshard.S.busy")
+    pg.get_by_role("button", name="Cut shards").click()
+    pg.wait_for_function("window.liveshard.S.pool && !window.liveshard.S.busy", timeout=60000)
+    assert S(pg, "S.pool.shards.length") > 10
+
+
+def test_it_listens_and_finds_the_beat(app):
+    pg, _ = app
+    pg.get_by_role("tab", name="Listen").click()
+    pg.get_by_role("button", name="● Listen").first.click()
+    pg.wait_for_function("window.liveshard.S.listening")
+    pg.wait_for_function("window.liveshard.S.live.clock.locked", timeout=15000)
+    # Give it a few seconds of the track to settle on the tempo.
+    pg.wait_for_timeout(6000)
+    tempo = S(pg, "S.live.tempo")
+    assert tempo == pytest.approx(BPM, rel=0.02)
+    assert S(pg, "S.live.confidence") > 0.3
+    # The inputs are named now the page may use the microphone.
+    assert S(pg, "S.inputs.length") >= 1
+
+
+def test_shards_play_to_the_beat(app):
+    pg, _ = app
+    first = S(pg, "S.engine._done")
+    pg.wait_for_timeout(2000)
+    done = S(pg, "S.engine._done")
+    # Two seconds at 124 BPM is a little over four beats, sixteen steps.
+    assert 14 <= done - first <= 20
+    lanes = S(pg, "S.engine.state(S.T).lanes.filter(l => l.voice).length")
+    assert lanes >= 1
+    # The picture is drawn: not all black.
+    shot = pg.locator(".screen").screenshot()
+    from io import BytesIO
+
+    import numpy as np
+    from PIL import Image
+
+    img = np.asarray(Image.open(BytesIO(shot)).convert("L"))
+    assert img.mean() > 10
+
+
+def test_the_music_moves_the_meters(app):
+    pg, _ = app
+    seen = pg.evaluate("""async () => { const S = window.liveshard.S; const out = { beat: 0, bass: 0, gated: 0 };
+        for (let i = 0; i < 60; i++) { const m = S.live.at(S.T); out.beat = Math.max(out.beat, m.beat);
+          out.bass = Math.max(out.bass, m.bass); out.gated += S.live.listener.gated ? 1 : 0;
+          await new Promise(r => setTimeout(r, 25)); } return out; }""")
+    assert seen["beat"] > 0.8 and seen["bass"] > 0.5 and seen["gated"] == 0
+
+
+def test_tapping_sets_the_tempo(app):
+    pg, _ = app
+    pg.keyboard.press("t")
+    assert S(pg, "S.live.listener.taps.length") == 1
+    # Four more, half a second apart (timed in the page, as a person's taps would be).
+    pg.evaluate("""async () => { const start = performance.now();
+        for (let i = 1; i <= 4; i++) {
+          while (performance.now() < start + 500 * i) await new Promise(r => setTimeout(r, 2));
+          window.liveshard.tap();
+        } }""")
+    # The page draws with software rendering here, so a tap can wait behind a slow frame: the exact arithmetic of
+    # tapping is tested in test_live.py; this checks the taps reach the listener and the clock.
+    tapped = S(pg, "S.live.listener.tapped")
+    assert tapped == pytest.approx(120, rel=0.25)
+    assert S(pg, "S.live.clock.bpm") == pytest.approx(tapped, rel=0.05) or S(pg, "S.settings.follow")
+    pg.get_by_role("button", name="Forget the tapped tempo").click()
+    assert S(pg, "S.live.listener.tapped") is None
+
+
+def test_recording(app):
+    pg, _ = app
+    pg.get_by_role("button", name="● Rec").click()
+    pg.wait_for_timeout(2500)
+    pg.locator("button.on-air", has_text=":").click()
+    pg.wait_for_function("window.liveshard.S.recordings.length === 1", timeout=10000)
+    rec = pg.evaluate("() => { const r = window.liveshard.S.recordings[0]; return { size: r.size, type: r.blob.type, name: r.name }; }")
+    assert rec["size"] > 10000 and rec["type"].startswith("video/")
+
+
+def test_the_show_fills_the_window(app):
+    pg, _ = app
+    pg.keyboard.press("f")
+    pg.wait_for_selector(".show canvas")
+    w, h = pg.evaluate("() => [window.liveshard.S.canvas.width, window.liveshard.S.canvas.height]")
+    assert w / h == pytest.approx(1200 / 800, rel=0.02)
+    pg.wait_for_timeout(500)
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector(".editor")
+
+
+def test_settings_are_kept(app):
+    pg, _ = app
+    pg.get_by_label("gate").fill("-50")
+    pg.wait_for_timeout(900)
+    pid = S(pg, "S.id")
+    kept = pg.evaluate("""async id => { const store = await import('/web/js/store.js');
+        return (await store.get('projects', id)).live.gate; }""", pid)
+    assert kept == -50
+    pg.get_by_role("button", name="■ Stop").first.click()
+    pg.wait_for_function("!window.liveshard.S.listening")

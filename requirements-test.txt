@@ -1,0 +1,6 @@
+# For the tests (pytest drives Chrome through Playwright) and for making the test media.
+pytest>=8
+playwright>=1.48
+numpy>=1.26
+av>=14
+Pillow>=10
