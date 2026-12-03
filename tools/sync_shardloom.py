@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 # Shardloom's web/js modules used here as they are (store.js gets its own database name).
-SHARED = ["analysis.js", "engine.js", "events.js", "formats.js", "fx.js", "pace.js", "pack.js", "pool.js", "project.js",
+SHARED = ["analysis.js", "engine.js", "events.js", "formats.js", "fx.js", "pace.js", "pack.js", "pool.js", "prism.js", "project.js",
           "rand.js", "renderer.js", "shaders.js", "store.js", "titles.js", "trim.js", "visuals.js"]
 VENDOR = ["standalone.module.js", "fflate.mjs"]
 STORE_HEADER = ("// Everything kept on the device, in the browser's IndexedDB: projects, their media files, the cut shards and\n"

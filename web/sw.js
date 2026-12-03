@@ -5,7 +5,7 @@ const FILES = [
   "./", "index.html", "manifest.webmanifest", "css/app.css",
   "icons/icon.svg", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png",
   "js/app.js", "js/analysis.js", "js/capture-worklet.js", "js/engine.js", "js/events.js", "js/formats.js", "js/fx.js",
-  "js/live.js", "js/mic.js", "js/pace.js", "js/pack.js", "js/pool.js", "js/project.js", "js/rand.js", "js/renderer.js",
+  "js/live.js", "js/mic.js", "js/pace.js", "js/pack.js", "js/pool.js", "js/prism.js", "js/project.js", "js/rand.js", "js/renderer.js",
   "js/shaders.js", "js/store.js", "js/titles.js", "js/trim.js", "js/visuals.js",
   "vendor/standalone.module.js", "vendor/fflate.mjs",
 ];
