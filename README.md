@@ -36,6 +36,7 @@ They're Shardloom's, and its [README](https://github.com/gutterwall/shardloom#th
 - **Layers:** each layer's blend, opacity, how it picks shards and its effects; the step grid (a lit step cuts to a new shard on that sixteenth of a bar) and the arrangement of patterns; whole-picture effects; which effects the music moves; when the palette changes.
 - **Shard effects:** effects that strike now and then, on the beats or between them. **try** sets one off now.
 - **Shard timing:** hold each layer on one shard for beats at a time instead of cutting on the sequencer's steps, faster when the music is intense.
+- **Colour delay** (in Shard timing): when the music goes quiet, one shard plays slowly with its red, green and blue a few frames apart, so movement splits into colours and stillness lines up in true colour. When the music picks up again, the layers and their effects come back.
 
 **Pack** (projects list, or tap the project's name) makes a `.zip` of a project and its media, which Shardloom opens, on the phone or the desktop (choose a song for it there); a project packed in Shardloom opens here with **Open a packed project** (its song is left out).
 

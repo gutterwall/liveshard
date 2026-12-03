@@ -96,6 +96,33 @@ def test_the_music_moves_the_meters(app):
     assert seen["beat"] > 0.8 and seen["bass"] > 0.5 and seen["gated"] == 0
 
 
+def test_colour_delay_takes_over_when_it_is_quiet(app):
+    pg, _ = app
+    pg.get_by_role("tab", name="Shard timing").click()
+    pg.get_by_label("Colour delay in quiet passages").check()
+    # Everything counts as quiet below 100%.
+    pg.get_by_label("quiet below").fill("1")
+    pg.get_by_label("frames apart").fill("12")
+    assert S(pg, "[S.project.prism.on, S.project.prism.below, S.project.prism.gap]") == [True, 1, 12]
+    pg.wait_for_function("(window.liveshard.S.engine.state(window.liveshard.S.T).prism || {}).amount >= 1",
+                         timeout=10000)
+    frames = S(pg, "S.engine.state(S.T).prism.frames")
+    assert len(frames) == 3 and len({f[0] for f in frames}) >= 1
+    pg.wait_for_function("document.body.textContent.includes('Now: colour delay')", timeout=5000)
+    # The picture is drawn: not all black.
+    shot = pg.locator(".screen").screenshot()
+    from io import BytesIO
+
+    import numpy as np
+    from PIL import Image
+
+    assert np.asarray(Image.open(BytesIO(shot)).convert("L")).mean() > 10
+    # Back to the layers.
+    pg.get_by_label("Colour delay in quiet passages").uncheck()
+    assert S(pg, "S.engine.state(S.T).prism") is None
+    pg.get_by_role("tab", name="Listen").click()
+
+
 def test_tapping_sets_the_tempo(app):
     pg, _ = app
     pg.keyboard.press("t")
