@@ -99,11 +99,11 @@ def test_the_music_moves_the_meters(app):
 def test_colour_delay_takes_over_when_it_is_quiet(app):
     pg, _ = app
     pg.get_by_role("tab", name="Shard timing").click()
-    pg.get_by_label("Colour delay in quiet passages").check()
+    pg.get_by_label("Colour delay takes over").check()
     # Everything counts as quiet below 100%.
-    pg.get_by_label("quiet below").fill("1")
+    pg.get_by_label("level").fill("1")
     pg.get_by_label("frames apart").fill("12")
-    assert S(pg, "[S.project.prism.on, S.project.prism.below, S.project.prism.gap]") == [True, 1, 12]
+    assert S(pg, "[S.project.prism.on, S.project.prism.level, S.project.prism.gap]") == [True, 1, 12]
     pg.wait_for_function("(window.liveshard.S.engine.state(window.liveshard.S.T).prism || {}).amount >= 1",
                          timeout=10000)
     frames = S(pg, "S.engine.state(S.T).prism.frames")
@@ -118,8 +118,42 @@ def test_colour_delay_takes_over_when_it_is_quiet(app):
 
     assert np.asarray(Image.open(BytesIO(shot)).convert("L")).mean() > 10
     # Back to the layers.
-    pg.get_by_label("Colour delay in quiet passages").uncheck()
+    pg.get_by_label("Colour delay takes over").uncheck()
     assert S(pg, "S.engine.state(S.T).prism") is None
+    pg.get_by_role("tab", name="Listen").click()
+
+
+def test_effects_switched_on_by_the_music_and_the_rgb_delay(app):
+    pg, _ = app
+    pg.get_by_role("tab", name="Layers").click()
+    # The colour delay on the whole picture, a gap of 4 frames.
+    pg.get_by_label("rgb delay").last.fill("0.8")
+    pg.get_by_label("frames apart").fill("4")
+    pg.wait_for_function("window.liveshard.S.engine.state(window.liveshard.S.T).lanes.some(l => l.delayed)",
+                         timeout=10000)
+    assert S(pg, "S.project.prism.gap") == 4
+    # A link that switches invert on when the music is above 0%, so always.
+    pg.get_by_role("button", name="+ Link").click()
+    card = pg.locator(".card").last
+    card.get_by_label("how").select_option("above")
+    card.get_by_label("effect").select_option("master.invert")
+    card.get_by_label("music").select_option("tempo")
+    card.get_by_label("tempo").fill("0")
+    card.get_by_label("amount").fill("1")
+    m = S(pg, "S.project.modulations[S.project.modulations.length - 1]")
+    assert (m["source"], m["mode"], m["level"], m["target"], m["amount"]) == ("tempo", "above", 0, "master.invert", 1)
+    assert "faster than" not in pg.content()   # (the shard effects' wording)
+    assert S(pg, "S.engine.state(S.T).master.invert") == 1
+    pg.get_by_role("button", name="✕").last.click()
+    pg.get_by_label("rgb delay").last.fill("0")
+    # A shard effect that strikes only when the tempo is slow.
+    pg.get_by_role("tab", name="Shard effects").click()
+    pg.get_by_label("only when").first.select_option("tempo")
+    pg.get_by_label("when it is").first.select_option("below")
+    name = S(pg, "Object.keys(S.project.shard_fx)[0]")
+    assert {k: v for k, v in S(pg, f"S.project.shard_fx['{name}']").items() if k.startswith("when")} == \
+        {"when": "tempo", "when_mode": "below", "when_level": 0.5}
+    pg.get_by_role("button", name="All off").click()
     pg.get_by_role("tab", name="Listen").click()
 
 

@@ -33,10 +33,10 @@ Everything stays on the device. The sound is analysed as it comes in and isn't k
 They're Shardloom's, and its [README](https://github.com/gutterwall/shardloom#the-editor) describes them in full:
 
 - **Media:** the videos and photos shards are cut from, each with its share of the cuts, the part of it used (or several parts, in the **Trim…** editor), which layers it plays in, and the shape shards are cut for (wide, tall or square; the show fills the screen whatever the shape).
-- **Layers:** each layer's blend, opacity, how it picks shards and its effects; the step grid (a lit step cuts to a new shard on that sixteenth of a bar) and the arrangement of patterns; whole-picture effects; which effects the music moves; when the palette changes.
-- **Shard effects:** effects that strike now and then, on the beats or between them. **try** sets one off now.
+- **Layers:** each layer's blend, opacity, how it picks shards and its effects; the step grid (a lit step cuts to a new shard on that sixteenth of a bar) and the arrangement of patterns; whole-picture effects, including **rgb delay** (red, green and blue from frames a few apart, with **frames apart** and **colour order**); which effects the music moves, or switches on while it is above or below a level (a fast or slow tempo, high or low energy); when the palette changes.
+- **Shard effects:** effects that strike now and then, on the beats or between them. **try** sets one off now. **only when** keeps one to the parts where the music is above or below a level: a fast or slow tempo, high or low energy and so on.
 - **Shard timing:** hold each layer on one shard for beats at a time instead of cutting on the sequencer's steps, faster when the music is intense.
-- **Colour delay** (in Shard timing): when the music goes quiet, one shard plays slowly with its red, green and blue a few frames apart, so movement splits into colours and stillness lines up in true colour. When the music picks up again, the layers and their effects come back.
+- **Colour delay** (in Shard timing): when the music goes quiet (or whatever you choose instead: a slow or fast tempo, loud passages ...), one shard plays slowly with its red, green and blue a few frames apart, so movement splits into colours and stillness lines up in true colour. When it passes, the layers and their effects come back.
 
 **Pack** (projects list, or tap the project's name) makes a `.zip` of a project and its media, which Shardloom opens, on the phone or the desktop (choose a song for it there); a project packed in Shardloom opens here with **Open a packed project** (its song is left out).
 
