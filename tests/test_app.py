@@ -171,6 +171,15 @@ def test_the_colour_delay_shard_effect_takes_over_a_layer(app):
     pg.get_by_role("button", name="All off").click()
     assert S(pg, "'prism' in S.engine.state(S.T).events") is False
     pg.get_by_role("tab", name="Listen").click()
+    # Let the page catch up with the frames the takeover asked for, so the next test's timed taps aren't held up.
+    pg.evaluate("""async () => { const end = performance.now() + 10000;
+        let quick = 0, last = performance.now();
+        while (quick < 10 && performance.now() < end) {
+          await new Promise(r => requestAnimationFrame(r));
+          const now = performance.now();
+          quick = now - last < 60 ? quick + 1 : 0;
+          last = now;
+        } }""")
 
 
 def test_tapping_sets_the_tempo(app):
