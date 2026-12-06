@@ -17,7 +17,7 @@ import { TrimEditor } from "./trim.js";
 import { Listener, BeatClock, LiveAnalysis, LiveEngine, DEFAULTS } from "./live.js";
 import { Lane, Modulation, Source, CHOICES, fromDict, normalise, starterProject, newSourceId, kindOf, sourceSpans } from "./project.js";
 
-export const VERSION = "0.3.0";
+export const VERSION = "0.4.0";
 
 // ---- app state -------------------------------------------------------------------
 
