@@ -2,7 +2,7 @@
 
 Shards of your clips, played live to the beat the microphone hears. Liveshard listens through a microphone (your phone's or computer's own, or any audio input), finds the tempo and the beat as the music plays, and cuts between random **shards** of your videos and photos on the beat, with the music's loudness, bass, highs and intensity driving colour, palettes and effects. Point it at a band, a DJ, a record player or the radio and put the picture on a big screen.
 
-It is the live sibling of [Shardloom](https://github.com/gutterwall/shardloom), which makes music videos from a song file. Liveshard runs Shardloom's shards, step sequencer, shard effects (glitch, analog, film, pyrotechnics, colour, mirror, MilkDrop-style visuals) and shard timing, with the beat clock coming from what it hears instead of from a song's analysis.
+It is the live sibling of [Shardloom](https://github.com/gutterwall/shardloom), which makes music videos from a song file. Liveshard runs Shardloom's shards, step sequencer, shard effects (glitch, analog, film, pyrotechnics, colour, mirror, MilkDrop-style visuals, colour delay) and shard timing, with the beat clock coming from what it hears instead of from a song's analysis.
 
 ## Use it
 
@@ -34,7 +34,7 @@ They're Shardloom's, and its [README](https://github.com/gutterwall/shardloom#th
 
 - **Media:** the videos and photos shards are cut from, each with its share of the cuts, the part of it used (or several parts, in the **Trim…** editor), which layers it plays in, and the shape shards are cut for (wide, tall or square; the show fills the screen whatever the shape).
 - **Layers:** each layer's blend, opacity, how it picks shards and its effects; the step grid (a lit step cuts to a new shard on that sixteenth of a bar) and the arrangement of patterns; whole-picture effects, including **rgb delay** (red, green and blue from frames a few apart, with **frames apart** and **colour order**); which effects the music moves, or switches on while it is above or below a level (a fast or slow tempo, high or low energy); when the palette changes.
-- **Shard effects:** effects that strike now and then, on the beats or between them. **try** sets one off now. **only when** keeps one to the parts where the music is above or below a level: a fast or slow tempo, high or low energy and so on.
+- **Shard effects:** effects that strike now and then, on the beats or between them. **try** sets one off now. **only when** keeps one to the parts where the music is above or below a level: a fast or slow tempo, high or low energy and so on. **Colour delay**, under MilkDrop, takes over one layer (the one you choose, or a random one each strike) with the colour delay below, under the layer's blend and effects.
 - **Shard timing:** hold each layer on one shard for beats at a time instead of cutting on the sequencer's steps, faster when the music is intense.
 - **Colour delay** (in Shard timing): when the music goes quiet (or whatever you choose instead: a slow or fast tempo, loud passages ...), one shard plays slowly with its red, green and blue a few frames apart, so movement splits into colours and stillness lines up in true colour. When it passes, the layers and their effects come back.
 

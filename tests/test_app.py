@@ -157,6 +157,31 @@ def test_effects_switched_on_by_the_music_and_the_rgb_delay(app):
     pg.get_by_role("tab", name="Listen").click()
 
 
+def test_the_colour_delay_shard_effect_takes_over_a_layer(app):
+    pg, _ = app
+    pg.get_by_role("tab", name="Shard effects").click()
+    # The Colour delay effect is the last one, after MilkDrop: on all the time, over layer 2.
+    pg.get_by_label("how often").last.fill("1")
+    pg.get_by_label("takes over").select_option("2")
+    assert {k: S(pg, f"S.project.shard_fx.prism.{k}") for k in ("rate", "layer")} == {"rate": 1, "layer": 2}
+    pg.wait_for_function("(st => 'prism' in st.events && st.lanes[1].delayed && st.lanes[1].delayed.order === 'rgb')"
+                         "(window.liveshard.S.engine.state(window.liveshard.S.T))", timeout=15000)
+    st = S(pg, "(st => ({lane: st.lanes[1], frames: S.engine.prism.layer(S.T, 1)}))(S.engine.state(S.T))")
+    assert len(st["lane"]["delayed"]["frames"]) == 2 and st["lane"]["fx"]["rgb_delay"] > 0
+    pg.get_by_role("button", name="All off").click()
+    assert S(pg, "'prism' in S.engine.state(S.T).events") is False
+    pg.get_by_role("tab", name="Listen").click()
+    # Let the page catch up with the frames the takeover asked for, so the next test's timed taps aren't held up.
+    pg.evaluate("""async () => { const end = performance.now() + 10000;
+        let quick = 0, last = performance.now();
+        while (quick < 10 && performance.now() < end) {
+          await new Promise(r => requestAnimationFrame(r));
+          const now = performance.now();
+          quick = now - last < 60 ? quick + 1 : 0;
+          last = now;
+        } }""")
+
+
 def test_tapping_sets_the_tempo(app):
     pg, _ = app
     pg.keyboard.press("t")
