@@ -36,6 +36,18 @@ def S(pg, expr):
     return pg.evaluate(f"() => {{ const S = window.liveshard.S; return {expr}; }}")
 
 
+def settle(pg):
+    """Lets the page catch up with frames the shard effects asked for, so the next test's timed taps aren't held up."""
+    pg.evaluate("""async () => { const end = performance.now() + 10000;
+        let quick = 0, last = performance.now();
+        while (quick < 10 && performance.now() < end) {
+          await new Promise(r => requestAnimationFrame(r));
+          const now = performance.now();
+          quick = now - last < 60 ? quick + 1 : 0;
+          last = now;
+        } }""")
+
+
 def test_a_project_with_shards(app):
     pg, d = app
     pg.get_by_role("button", name="New project").click()
@@ -171,15 +183,7 @@ def test_the_colour_delay_shard_effect_takes_over_a_layer(app):
     pg.get_by_role("button", name="All off").click()
     assert S(pg, "'prism' in S.engine.state(S.T).events") is False
     pg.get_by_role("tab", name="Listen").click()
-    # Let the page catch up with the frames the takeover asked for, so the next test's timed taps aren't held up.
-    pg.evaluate("""async () => { const end = performance.now() + 10000;
-        let quick = 0, last = performance.now();
-        while (quick < 10 && performance.now() < end) {
-          await new Promise(r => requestAnimationFrame(r));
-          const now = performance.now();
-          quick = now - last < 60 ? quick + 1 : 0;
-          last = now;
-        } }""")
+    settle(pg)
 
 
 def test_the_light_filters_and_prism_effects_strike(app):
@@ -199,6 +203,7 @@ def test_the_light_filters_and_prism_effects_strike(app):
         pg.wait_for_function(f"'{name}' in window.liveshard.S.engine.state(window.liveshard.S.T).events", timeout=15000)
     pg.get_by_role("button", name="All off").click()
     pg.get_by_role("tab", name="Listen").click()
+    settle(pg)
 
 
 def test_tapping_sets_the_tempo(app):
