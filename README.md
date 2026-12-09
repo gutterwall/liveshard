@@ -2,7 +2,7 @@
 
 Shards of your clips, played live to the beat the microphone hears. Liveshard listens through a microphone (your phone's or computer's own, or any audio input), finds the tempo and the beat as the music plays, and cuts between random **shards** of your videos and photos on the beat, with the music's loudness, bass, highs and intensity driving colour, palettes and effects. Point it at a band, a DJ, a record player or the radio and put the picture on a big screen.
 
-It is the live sibling of [Shardloom](https://github.com/gutterwall/shardloom), which makes music videos from a song file. Liveshard runs Shardloom's shards, step sequencer, shard effects (glitch, analog, film, pyrotechnics, colour, mirror, MilkDrop-style visuals, colour delay) and shard timing, with the beat clock coming from what it hears instead of from a song's analysis.
+It is the live sibling of [Shardloom](https://github.com/gutterwall/shardloom), which makes music videos from a song file. Liveshard runs Shardloom's shards, step sequencer, shard effects (glitch, analog, film, pyrotechnics, colour, mirror, kaleidoscope prism, diffraction grating, light filters, MilkDrop-style visuals, colour delay) and shard timing, with the beat clock coming from what it hears instead of from a song's analysis.
 
 ## Use it
 

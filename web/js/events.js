@@ -53,16 +53,35 @@ export const EVENTS = {
   prism: E("Colour delay", "Colour delay", "Takes over a layer with one shard played slowly, its red, green " +
     "and blue from frames apart: what moves splits into its colours", 6.0, "flat", "", false, 0.25, true,
     { layer: 0, strength: 1.0 }),
+  // After prism for the same reason.
+  facets: E("Kaleidoscope prism", "One layer", "Splits layers into many images, as a multi-image prism " +
+    "filter does: a ring of them round the middle, a row, or images within images, with rainbow edges",
+    4.0, "flat", "", false, 0.4, true,
+    { style: "ring", faces: 6, spread: 0.5, fringe: 0.4, layers: 1, beat: true }),
+  // After facets for the same reason.
+  grating: E("Diffraction grating", "One layer", "Rainbows spread out from the lights, as through diffraction " +
+    "(rave) glasses: repeating rainbows one way, crossed, or in a star", 4.0, "flat", "", false, 0.4, true,
+    { style: "cross", orders: 2, spread: 0.5, level: 0.8, layers: 1, beat: true }),
+  // After grating for the same reason.
+  blast: E("Blast", "Light filters", "Rainbow beams and flares shoot out from the lights", 4.0, "flat", "", false, 0.4,
+    true, { rays: 2, size: 0.5, level: 0.85, glow: 0.4, layers: 1, beat: true }),
+  love: E("Love", "Light filters", "Each light becomes a glowing heart with rainbow edges", 4.0, "flat", "", false, 0.4,
+    true, { size: 0.5, level: 0.85, glow: 0.3, layers: 1, beat: true }),
+  vortex: E("Vortex", "Light filters", "Rainbow spirals wind out from the lights and turn", 4.0, "flat", "", false, 0.4,
+    true, { arms: 2, size: 0.5, level: 0.85, glow: 0.4, layers: 1, beat: true }),
 };
 export const NAMES = Object.keys(EVENTS);
 // The whole-picture ones, in shaders.EVENTS order.
 export const PICTURE = NAMES.filter(n => !EVENTS[n].layer && !EVENTS[n].stack);
 export const LAYER = NAMES.filter(n => EVENTS[n].layer);      // the ones that land on layers (One layer, Colour delay)
-export const GROUPS = ["Digital glitch", "Analog", "Film", "Pyrotechnics", "Colour", "One layer", "Visuals",
-  "Colour delay"];
+export const GROUPS = ["Digital glitch", "Analog", "Film", "Pyrotechnics", "Colour", "One layer", "Light filters",
+  "Visuals", "Colour delay"];
+export const LIGHT_FILTERS = ["blast", "love", "vortex"];
 
 export const MIRROR_STYLES = ["mirror", "quad", "kaleido"];   // shaders.EFFECTS fold_style 0, 1, 2
 export const MIRROR_ZOOMS = ["middle", "edges", "none"];
+export const FACET_STYLES = ["ring", "row", "fractal"];   // shaders.EFFECTS facet_style 0, 1, 2
+export const GRATING_STYLES = ["lines", "cross", "star"];  // shaders.EFFECTS grate_style 0, 1, 2
 export const FLASHES = [1, 2, 4];                              // Colour flip flashes per beat
 
 export function defaultSetting() {
@@ -168,6 +187,78 @@ export function layerStrikes(project, hits, beats) {
       put(li, { fold: amount, fold_style: style, fold_segments: segments, fold_zoom: zoom,
         fold_turn: pmod(turn, 2 * Math.PI), fold_leaves: leaves, fold_seed: leafSeed });
     }
+  }
+  hit = hits.facets;
+  if (hit) {
+    const [amount, age, sd] = hit;
+    const s = setting(project, "facets");
+    const style = FACET_STYLES.includes(s.style) ? FACET_STYLES.indexOf(s.style) : 0;
+    const faces = Math.min(8, Math.max(3, pyround(Number(s.faces))));
+    let spread = Math.min(1, Math.max(0, Number(s.spread)));
+    let turn;
+    if (s.beat) {
+      const frac = beats - Math.floor(beats);
+      spread *= 1 + 0.35 * (1 - frac) ** 2;              // the images spring apart on each beat
+      turn = Math.floor(beats) * Math.PI / faces;          // and the glass turns half a face each beat
+    } else {
+      spread *= 0.6 + 0.4 * Math.sin(Math.PI * Math.min(1, Math.max(0, age)));   // they drift apart and back
+      turn = age * 0.8;
+    }
+    turn += sd * 2 * Math.PI;
+    for (const li of pickLayers(project, "facets", sd, Math.trunc(Number(s.layers)))) {
+      put(li, { facet: amount, facet_style: style, facet_count: faces, facet_spread: spread,
+        facet_turn: pmod(turn, 2 * Math.PI), facet_fringe: Math.min(1, Math.max(0, Number(s.fringe))) });
+    }
+  }
+  hit = hits.grating;
+  if (hit) {
+    const [amount, age, sd] = hit;
+    const s = setting(project, "grating");
+    const style = GRATING_STYLES.includes(s.style) ? GRATING_STYLES.indexOf(s.style) : 1;
+    let spread = Math.min(1, Math.max(0, Number(s.spread)));
+    if (s.beat) {
+      const frac = beats - Math.floor(beats);
+      spread *= 1 + 0.4 * (1 - frac) ** 2;               // the rainbows flare out on each beat
+    } else {
+      spread *= 0.7 + 0.3 * Math.sin(Math.PI * Math.min(1, Math.max(0, age)));   // they stretch out and back
+    }
+    const turn = sd * 2 * Math.PI + age * 0.3;           // the glasses tilt a little through the strike
+    for (const li of pickLayers(project, "grating", sd, Math.trunc(Number(s.layers)))) {
+      put(li, { grate: amount, grate_style: style, grate_orders: Math.min(3, Math.max(1, pyround(Number(s.orders)))),
+        grate_spread: spread, grate_turn: pmod(turn, 2 * Math.PI),
+        grate_level: Math.min(0.95, Math.max(0, Number(s.level))) });
+    }
+  }
+  for (const name of LIGHT_FILTERS) {
+    hit = hits[name];
+    if (hit) {
+      const s = setting(project, name);
+      for (const li of pickLayers(project, name, hit[2], Math.trunc(Number(s.layers)))) {
+        put(li, lightFilter(name, s, hit, beats));
+      }
+    }
+  }
+  return out;
+}
+
+// The shader settings of a Light filter (blast, love, vortex) with settings s, for a strike hit [amount, age, seed] at
+// song position beats. On the beat they swell on every beat; off it they grow and shrink once.
+export function lightFilter(name, s, hit, beats) {
+  const [amount, age, sd] = hit;
+  const swell = s.beat ? 1 + { love: 0.25, blast: 0.5, vortex: 0.3 }[name] * (1 - (beats - Math.floor(beats))) ** 2
+    : 0.7 + 0.3 * Math.sin(Math.PI * Math.min(1, Math.max(0, age)));
+  const size = Math.min(1, Math.max(0, Number(s.size))) * swell;
+  const out = { [name]: amount, [`${name}_level`]: Math.min(0.95, Math.max(0, Number(s.level))),
+    [`${name}_glow`]: Math.min(1, Math.max(0, Number(s.glow))) };
+  if (name === "blast") {
+    Object.assign(out, { blast_rays: Math.min(4, Math.max(1, pyround(Number(s.rays)))), blast_reach: size,
+      blast_turn: pmod(sd * 2 * Math.PI + age * 0.2, 2 * Math.PI) });
+  } else if (name === "love") {
+    out.love_size = size;
+  } else {
+    const spin = sd < 0.5 ? 1 : -1;                       // some turn one way, some the other
+    Object.assign(out, { vortex_arms: Math.min(4, Math.max(1, pyround(Number(s.arms)))), vortex_size: size,
+      vortex_turn: pmod(sd * 2 * Math.PI + spin * age * 2.5, 2 * Math.PI) });
   }
   return out;
 }
