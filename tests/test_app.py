@@ -36,6 +36,18 @@ def S(pg, expr):
     return pg.evaluate(f"() => {{ const S = window.liveshard.S; return {expr}; }}")
 
 
+def settle(pg):
+    """Lets the page catch up with frames the shard effects asked for, so the next test's timed taps aren't held up."""
+    pg.evaluate("""async () => { const end = performance.now() + 10000;
+        let quick = 0, last = performance.now();
+        while (quick < 10 && performance.now() < end) {
+          await new Promise(r => requestAnimationFrame(r));
+          const now = performance.now();
+          quick = now - last < 60 ? quick + 1 : 0;
+          last = now;
+        } }""")
+
+
 def test_a_project_with_shards(app):
     pg, d = app
     pg.get_by_role("button", name="New project").click()
@@ -171,34 +183,7 @@ def test_the_colour_delay_shard_effect_takes_over_a_layer(app):
     pg.get_by_role("button", name="All off").click()
     assert S(pg, "'prism' in S.engine.state(S.T).events") is False
     pg.get_by_role("tab", name="Listen").click()
-    # Let the page catch up with the frames the takeover asked for, so the next test's timed taps aren't held up.
-    pg.evaluate("""async () => { const end = performance.now() + 10000;
-        let quick = 0, last = performance.now();
-        while (quick < 10 && performance.now() < end) {
-          await new Promise(r => requestAnimationFrame(r));
-          const now = performance.now();
-          quick = now - last < 60 ? quick + 1 : 0;
-          last = now;
-        } }""")
-
-
-def test_the_light_filters_and_prism_effects_strike(app):
-    pg, _ = app
-    pg.get_by_role("tab", name="Shard effects").click()
-    # Each effect's card, found by the start of its description, and a setting only its own panel has.
-    for name, about, extra in (("facets", "Splits layers into many images", "images"),
-                               ("grating", "Rainbows spread out from the lights", "rainbows"),
-                               ("blast", "Rainbow beams and flares", "beams"),
-                               ("love", "Each light becomes a glowing heart", "heart size"),
-                               ("vortex", "Rainbow spirals wind out", "arms")):
-        row = pg.locator(".fxrow").filter(has=pg.get_by_text(about))
-        row.get_by_label(extra).wait_for()
-        row.get_by_label("lights from" if name in ("blast", "love", "vortex") else "layers").wait_for()
-        row.get_by_label("how often").fill("1")
-        assert S(pg, f"S.project.shard_fx.{name}.rate") == 1
-        pg.wait_for_function(f"'{name}' in window.liveshard.S.engine.state(window.liveshard.S.T).events", timeout=15000)
-    pg.get_by_role("button", name="All off").click()
-    pg.get_by_role("tab", name="Listen").click()
+    settle(pg)
 
 
 def test_tapping_sets_the_tempo(app):
@@ -239,6 +224,30 @@ def test_the_show_fills_the_window(app):
     pg.wait_for_timeout(500)
     pg.keyboard.press("Escape")
     pg.wait_for_selector(".editor")
+
+
+def test_the_light_filters_and_prism_effects_strike(app):
+    pg, _ = app
+    pg.get_by_role("tab", name="Shard effects").click()
+    # Late, after the timed tests, as these effects are slow to draw without a graphics card and would hold up the timed tests.
+    # Each effect's card, found by the start of its description, and a setting only its own panel has.
+    for name, about, extra in (("facets", "Splits layers into many images", "images"),
+                               ("grating", "Rainbows spread out from the lights", "rainbows"),
+                               ("blast", "Rainbow beams and flares", "beams"),
+                               ("love", "Each light becomes a glowing heart", "heart size"),
+                               ("vortex", "Rainbow spirals wind out", "arms")):
+        row = pg.locator(".fxrow").filter(has=pg.get_by_text(about))
+        row.get_by_label(extra).wait_for()
+        row.get_by_label("lights from" if name in ("blast", "love", "vortex") else "layers").wait_for()
+        row.get_by_label("how often").fill("1")
+        assert S(pg, f"S.project.shard_fx.{name}.rate") == 1
+        pg.wait_for_function(f"'{name}' in window.liveshard.S.engine.state(window.liveshard.S.T).events", timeout=15000)
+    pg.get_by_role("button", name="All off").click()
+    # All off stops new strikes; wait for the ones under way to end, as they are slow to draw without a graphics card.
+    pg.wait_for_function("Object.keys(window.liveshard.S.engine.state(window.liveshard.S.T).events).length === 0",
+                         timeout=30000)
+    pg.get_by_role("tab", name="Listen").click()
+    settle(pg)
 
 
 def test_settings_are_kept(app):
