@@ -202,6 +202,9 @@ def test_the_light_filters_and_prism_effects_strike(app):
         assert S(pg, f"S.project.shard_fx.{name}.rate") == 1
         pg.wait_for_function(f"'{name}' in window.liveshard.S.engine.state(window.liveshard.S.T).events", timeout=15000)
     pg.get_by_role("button", name="All off").click()
+    # All off stops new strikes; wait for the ones under way to end, as they are slow to draw without a graphics card.
+    pg.wait_for_function("Object.keys(window.liveshard.S.engine.state(window.liveshard.S.T).events).length === 0",
+                         timeout=30000)
     pg.get_by_role("tab", name="Listen").click()
     settle(pg)
 
